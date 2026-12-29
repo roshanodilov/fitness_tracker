@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
+import { CalendarDays } from 'lucide-react-native';
 
 import { athletesQuery } from '@/data/queries';
 import { age, plural, when } from '@/lib/format';
 import { GOALS } from '@/lib/labels';
 import { useMe } from '@/lib/session';
-import { Avatar, Card, Empty, Fill, Header, Loaded, Row, Screen, Tag, Text } from '@/ui/kit';
+import { Avatar, Button, Card, Empty, Fill, Header, Loaded, Row, Screen, Tag, Text } from '@/ui/kit';
 import { Contacts } from '@/ui/Contacts';
 
 export default function Student() {
@@ -39,6 +40,8 @@ export default function Student() {
                 </Row>
                 <Contacts phone={a.contacts?.phone} telegram={a.contacts?.telegram} />
               </Card>
+              <Button icon={CalendarDays} title="Открыть календарь"
+                onPress={() => router.navigate({ pathname: '/coach/calendar', params: { athlete: a.athlete_id } })} />
               <Card style={{ gap: 12 }}>
                 <Text v="heading">Анкета</Text>
                 {facts.map(([label, value]) => (

@@ -1,4 +1,4 @@
-import { CalendarDays, Dumbbell, House, Users, Wallet } from 'lucide-react-native';
+import { CalendarDays, ClipboardList, House, Users, Wallet } from 'lucide-react-native';
 
 import { PillTabs } from '@/ui/TabBar';
 
@@ -8,7 +8,7 @@ export default function CoachLayout() {
       { name: 'index', label: 'Главная', icon: House },
       { name: 'athletes', label: 'Ученики', icon: Users },
       { name: 'calendar', label: 'Календарь', icon: CalendarDays },
-      { name: 'exercises', label: 'Упражнения', icon: Dumbbell },
+      { name: 'programs', label: 'Программы', icon: ClipboardList },
       { name: 'payments', label: 'Оплаты', icon: Wallet },
     ]} />
   );

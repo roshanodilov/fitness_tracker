@@ -39,7 +39,7 @@ function Editor({ exercise }: { exercise?: Tables<'exercises'> }) {
   const [asking, setAsking] = useState(false);
   const set = <K extends keyof typeof f>(key: K) => (value: (typeof f)[K]) => setF((x) => ({ ...x, [key]: value }));
   const save = useAction(saveExercise);
-  const close = () => (router.canGoBack() ? router.back() : router.replace('/coach/exercises'));
+  const close = () => (router.canGoBack() ? router.back() : router.replace({ pathname: '/coach/programs', params: { tab: 'exercises' } }));
   // Закрываем экран до обновления списка: когда упражнение из него исчезнет, этого редактора уже не будет.
   const remove = useAction(async (id: string) => {
     await deleteExercise(id);

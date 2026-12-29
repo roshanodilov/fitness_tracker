@@ -148,11 +148,76 @@ test('оплаты и отзывы', async () => {
   assert.deepEqual(card, { rating_avg: 4, rating_count: 1 });
 });
 
-test('тренировки пока нельзя менять напрямую', async () => {
-  sql(`insert into public.workouts (coach_id, athlete_id, title, day) values ('${coach.uid}', '${athlete.uid}', 'Ноги', current_date)`);
-  assert.equal((await ok(athlete.from('workouts').select())).length, 1);
+test('тренировка: назначение, правка дня, подтверждение, подходы, рекорд', async () => {
+  const day = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+  const lib = await ok(coach.from('exercises').select('id,name').order('name'));
+  const items = [{ exercise_id: lib[0].id, sets: 2, reps: 8, weight: 60 }, { exercise_id: lib[1].id, sets: 1, reps: 10, weight: 0 }];
+  const program = await ok(coach.rpc('save_program', { program_id: null, program_name: 'Верх', items }));
+  await ok(coach.rpc('save_program', { program_id: program, program_name: 'Верх тела', items }));
+  await fails(rival.rpc('save_program', { program_id: program, program_name: 'Чужая', items: [] }), 'P0002');
+  const mine = await ok(rival.from('exercises').select('id').limit(1).single());
+  await fails(coach.rpc('save_program', { program_id: program, program_name: 'x', items: [{ ...items[0], exercise_id: mine.id }] }), '23503');
+  assert.equal((await ok(coach.from('program_exercises').select().eq('program_id', program))).length, 2);
+
+  const assign = (who, athleteId, days) => who.rpc('assign_workouts', { athlete: athleteId, program, days });
+  await fails(assign(rival, athlete.uid, [today]), '42501');
+  await fails(assign(coach, other.uid, [today]), '42501');
+  await fails(assign(athlete, athlete.uid, [today]), '42501');
+  await fails(assign(coach, athlete.uid, ['2020-01-01']), 'P0001');
+  assert.equal(await ok(assign(coach, athlete.uid, [today, day(7)])), 2);
+  assert.equal(await ok(assign(coach, athlete.uid, [today, day(14)])), 1);
+
+  const list = await ok(athlete.from('workouts').select().order('day'));
+  assert.equal(list.length, 3);
+  const [first, second, third] = list;
   await empty(rival.from('workouts').select());
-  await fails(athlete.from('workouts').update({ status: 'done' }).eq('athlete_id', athlete.uid), '42501');
+  await empty(rival.from('workout_sets').select());
+  await fails(athlete.from('workouts').update({ status: 'done' }).eq('id', first.id), '42501');
+
+  // Правка дня не трогает шаблон и соседние дни.
+  const edit = (who) => who.rpc('edit_workout', { workout: second.id, new_title: 'Лёгкая', note: 'Без рывков', items: [items[1]] });
+  await fails(edit(rival), 'P0002');
+  await fails(edit(athlete), 'P0002');
+  await ok(edit(coach));
+  assert.equal((await ok(coach.from('program_exercises').select().eq('program_id', program))).length, 2);
+  assert.equal((await ok(athlete.from('workout_exercises').select().eq('workout_id', second.id))).length, 1);
+  assert.equal((await ok(athlete.from('workout_exercises').select().eq('workout_id', first.id))).length, 2);
+  await fails(coach.rpc('edit_workout', { workout: second.id, new_title: 'x', note: '', items: [] }), 'P0001');
+
+  // Перенос.
+  await fails(other.rpc('request_move', { workout: second.id, reason: '' }), 'P0002');
+  await ok(athlete.rpc('request_move', { workout: second.id, reason: 'Командировка' }));
+  await fails(coach.rpc('move_workout', { workout: second.id, new_day: day(14) }), 'P0001');
+  await ok(coach.rpc('move_workout', { workout: second.id, new_day: day(8) }));
+  const moved = await ok(athlete.from('workouts').select().eq('id', second.id).single());
+  assert.deepEqual([moved.day, moved.status, moved.move_note], [day(8), 'pending', '']);
+  await fails(athlete.rpc('start_workout', { workout: second.id }), 'P0001');
+
+  // Подтверждение и подходы.
+  await fails(coach.rpc('confirm_workout', { workout: first.id, arrival: '18:30' }), 'P0002');
+  await ok(athlete.rpc('confirm_workout', { workout: first.id, arrival: '18:30' }));
+  const setsOf = (id) => ok(athlete.from('workout_sets').select('id, target_weight, exercise:workout_exercises!inner(workout_id, position)')
+    .eq('exercise.workout_id', id).gt('target_weight', 0));
+  const [set] = await setsOf(first.id);
+  const log = (who, id, weight) => who.rpc('log_set', { set_id: id, done: true, actual_reps: 8, actual_weight: weight });
+  await fails(log(athlete, set.id, 60), 'P0001');
+  await ok(athlete.rpc('start_workout', { workout: first.id }));
+  await fails(athlete.rpc('start_workout', { workout: first.id }), 'P0001');
+  await fails(athlete.rpc('finish_workout', { workout: first.id }), 'P0001');
+  await fails(log(coach, set.id, 60), 'P0002');
+  await fails(log(athlete, set.id, -5), '23514');
+  await ok(log(athlete, set.id, 62.5));
+  await fails(coach.rpc('delete_workout', { workout: first.id }), 'P0001');
+  await fails(edit(coach).then(() => coach.rpc('edit_workout', { workout: first.id, new_title: 'x', note: '', items })), 'P0001');
+  await ok(athlete.rpc('finish_workout', { workout: first.id }));
+  await fails(log(athlete, set.id, 100), 'P0001');
+
+  assert.deepEqual(await ok(athlete.rpc('previous_bests', { workout: first.id })), []);
+  const bests = [{ exercise_id: lib[0].id, best: 62.5 }];
+  assert.deepEqual(await ok(athlete.rpc('previous_bests', { workout: third.id })), bests);
+  await empty(rival.rpc('previous_bests', { workout: third.id }));
+  await ok(coach.rpc('delete_workout', { workout: third.id }));
+  await fails(coach.rpc('fill_workout', { wid: first.id, coach: coach.uid, items }));
 });
 
 test('отключённый пользователь сразу теряет доступ', async () => {

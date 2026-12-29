@@ -54,9 +54,9 @@ function Routes() {
 
   // Куда уходить с экрана, который закрылся: после входа, выхода или решения администратора.
   const home = me ? homeFor(me) : '/sign-in';
-  const active = me?.status === 'active';
-  const athlete = active && me.role === 'athlete';
-  const coach = active && me.role === 'coach';
+  const role = me?.status === 'active' ? me.role : null;
+  const athlete = role === 'athlete';
+  const coach = role === 'coach';
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg } }}>
       <Stack.Screen name="index" options={{ animation: 'none' }} />
@@ -64,25 +64,30 @@ function Routes() {
         <Stack.Screen name="sign-in" />
         <Stack.Screen name="sign-up" />
       </Stack.Protected>
-      <Stack.Protected redirectTo={home} guard={Boolean(me) && !active}>
+      <Stack.Protected redirectTo={home} guard={Boolean(me) && !role}>
         <Stack.Screen name="waiting" />
       </Stack.Protected>
-      <Stack.Protected redirectTo={home} guard={athlete && !me.coachId}>
+      <Stack.Protected redirectTo={home} guard={athlete && !me?.coachId}>
         <Stack.Screen name="find" />
         <Stack.Screen name="trainer/[id]" />
       </Stack.Protected>
-      <Stack.Protected redirectTo={home} guard={athlete && Boolean(me.coachId)}>
+      <Stack.Protected redirectTo={home} guard={athlete && Boolean(me?.coachId)}>
         <Stack.Screen name="athlete" />
       </Stack.Protected>
       <Stack.Protected redirectTo={home} guard={coach}>
         <Stack.Screen name="coach" />
         <Stack.Screen name="student/[id]" />
         <Stack.Screen name="exercise/[id]" />
+        <Stack.Screen name="program/[id]" />
+        <Stack.Screen name="workout-edit/[id]" />
       </Stack.Protected>
-      <Stack.Protected redirectTo={home} guard={active && me.role === 'admin'}>
+      <Stack.Protected redirectTo={home} guard={role === 'admin'}>
         <Stack.Screen name="admin" />
       </Stack.Protected>
-      <Stack.Protected redirectTo={home} guard={active}>
+      <Stack.Protected redirectTo={home} guard={athlete || coach}>
+        <Stack.Screen name="workout/[id]" />
+      </Stack.Protected>
+      <Stack.Protected redirectTo={home} guard={Boolean(role)}>
         <Stack.Screen name="profile" />
       </Stack.Protected>
     </Stack>

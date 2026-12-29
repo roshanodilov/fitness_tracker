@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { ChevronLeft, type LucideIcon, Search } from 'lucide-react-native';
 import type { PropsWithChildren, ReactNode } from 'react';
 import {
@@ -36,22 +37,24 @@ const type = StyleSheet.create({
 
 // ---------- экран ----------
 
-export function Screen({ children, nav, refreshing, onRefresh, footer }: PropsWithChildren<{
+export function Screen({ children, nav, refreshing, onRefresh, footer, dark }: PropsWithChildren<{
   /** Под экраном плавающая навигация. */
   nav?: boolean;
   refreshing?: boolean;
   onRefresh?: () => void;
   footer?: ReactNode;
+  dark?: boolean;
 }>) {
   const inset = useSafeAreaInsets();
   return (
-    <KeyboardAvoidingView style={s.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={[s.screen, dark && { backgroundColor: '#0d0d0c' }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView
         keyboardShouldPersistTaps="handled"
         refreshControl={onRefresh ? <RefreshControl refreshing={Boolean(refreshing)} onRefresh={onRefresh} /> : undefined}
         contentContainerStyle={[s.content, { paddingTop: inset.top + 16, paddingBottom: inset.bottom + (nav ? NAV_SPACE + 12 : 28) }]}>
         {children}
       </ScrollView>
+      {dark ? <StatusBar style="light" /> : null}
       {footer ? <View style={[s.footer, { paddingBottom: inset.bottom + 12 }]}>{footer}</View> : null}
     </KeyboardAvoidingView>
   );

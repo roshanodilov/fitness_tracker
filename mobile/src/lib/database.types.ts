@@ -537,14 +537,14 @@ isOneToOne: false
                   ]
                 },"workouts": {
                   Row: {
-                    "arrival_time": string | null,"athlete_id": string,"coach_id": string,"coach_note": string,"created_at": string,"day": string,"finished_at": string | null,"id": string,"program_id": string | null,"started_at": string | null,"status": Database["public"]['Enums']["workout_status"],"title": string
+                    "arrival_time": string | null,"athlete_id": string,"coach_id": string,"coach_note": string,"created_at": string,"day": string,"finished_at": string | null,"id": string,"move_note": string,"program_id": string | null,"started_at": string | null,"status": Database["public"]['Enums']["workout_status"],"title": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "arrival_time"?: string | null,"athlete_id": string,"coach_id": string,"coach_note"?: string,"created_at"?: string,"day": string,"finished_at"?: string | null,"id"?: string,"program_id"?: string | null,"started_at"?: string | null,"status"?: Database["public"]['Enums']["workout_status"],"title": string
+                    "arrival_time"?: string | null,"athlete_id": string,"coach_id": string,"coach_note"?: string,"created_at"?: string,"day": string,"finished_at"?: string | null,"id"?: string,"move_note"?: string,"program_id"?: string | null,"started_at"?: string | null,"status"?: Database["public"]['Enums']["workout_status"],"title": string
                   }
                   Update: {
-                    "arrival_time"?: string | null,"athlete_id"?: string,"coach_id"?: string,"coach_note"?: string,"created_at"?: string,"day"?: string,"finished_at"?: string | null,"id"?: string,"program_id"?: string | null,"started_at"?: string | null,"status"?: Database["public"]['Enums']["workout_status"],"title"?: string
+                    "arrival_time"?: string | null,"athlete_id"?: string,"coach_id"?: string,"coach_note"?: string,"created_at"?: string,"day"?: string,"finished_at"?: string | null,"id"?: string,"move_note"?: string,"program_id"?: string | null,"started_at"?: string | null,"status"?: Database["public"]['Enums']["workout_status"],"title"?: string
                   }
                   Relationships: [
                     {
@@ -573,17 +573,52 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "cancel_request":
+            "assign_workouts":
+{ Args: { "athlete": string,"days": (string)[],"note"?: string,"program": string }; Returns: number
+                           },
+"cancel_request":
 { Args: { "request_id": string }; Returns: undefined
+                           },
+"confirm_workout":
+{ Args: { "arrival": string,"workout": string }; Returns: undefined
                            },
 "decide_request":
 { Args: { "accept": boolean,"request_id": string }; Returns: undefined
                            },
+"delete_workout":
+{ Args: { "workout": string }; Returns: undefined
+                           },
+"edit_workout":
+{ Args: { "items": Json,"new_title": string,"note": string,"workout": string }; Returns: undefined
+                           },
+"finish_workout":
+{ Args: { "workout": string }; Returns: undefined
+                           },
+"log_set":
+{ Args: { "actual_reps": number,"actual_weight": number,"done": boolean,"set_id": string }; Returns: undefined
+                           },
+"move_workout":
+{ Args: { "new_day": string,"workout": string }; Returns: undefined
+                           },
+"previous_bests":
+{ Args: { "workout": string }; Returns: {
+              "best": number,"exercise_id": string
+            }[]
+                           },
+"request_move":
+{ Args: { "reason": string,"workout": string }; Returns: undefined
+                           },
 "review_user":
 { Args: { "new_role": Database["public"]['Enums']["app_role"],"user_id": string }; Returns: undefined
                            },
+"save_program":
+{ Args: { "items": Json,"program_id": string,"program_name": string }; Returns: string
+                           },
 "set_user_access":
 { Args: { "enabled": boolean,"user_id": string }; Returns: undefined
+                           },
+"start_workout":
+{ Args: { "workout": string }; Returns: undefined
                            }
           }
           Enums: {

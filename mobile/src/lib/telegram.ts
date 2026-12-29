@@ -7,6 +7,8 @@ import { color } from '@/ui/theme';
 /** Та часть Telegram Mini Apps, которой пользуется приложение. */
 type WebApp = {
   platform: string;
+  initData: string;
+  initDataUnsafe: { user?: { id: number } };
   isVersionAtLeast(version: string): boolean;
   ready(): void;
   expand(): void;
@@ -15,6 +17,7 @@ type WebApp = {
   setBackgroundColor(color: string): void;
   openLink(url: string): void;
   openTelegramLink(url: string): void;
+  requestContact(done: (shared: boolean) => void): void;
   BackButton: { show(): void; hide(): void; onClick(fn: () => void): void; offClick(fn: () => void): void };
 };
 
@@ -22,7 +25,21 @@ const found = Platform.OS === 'web' && typeof window !== 'undefined'
   ? (window as { Telegram?: { WebApp?: WebApp } }).Telegram?.WebApp : undefined;
 const app = found && found.platform !== 'unknown' ? found : undefined;
 
-export const inTelegram = Boolean(app);
+/** Подписанные Telegram данные о том, кто открыл приложение. */
+export const initData = app?.initData ?? '';
+export const inTelegram = Boolean(initData);
+export const telegramId = app?.initDataUnsafe.user?.id;
+/** Вход сам начинается один раз за открытие. После «Выйти» человек решает сам. */
+export const autoLogin = { done: false };
+export const BOT_URL = `https://t.me/${process.env.EXPO_PUBLIC_TELEGRAM_BOT || 'fitnessuzbekistan_bot'}`;
+
+/** Просит телефон окном Telegram. Сам номер получает бот. */
+export function askContact(): Promise<boolean> {
+  return new Promise((resolve, reject) => {
+    if (app?.isVersionAtLeast('6.9')) app.requestContact(resolve);
+    else reject(new Error('Обновите Telegram или поделитесь контактом в чате с ботом'));
+  });
+}
 
 // Экраны, с которых назад идти некуда: там у Telegram остаётся кнопка «Закрыть».
 const ROOTS = ['', 'sign-in', 'waiting', 'find', 'athlete', 'coach', 'admin'];

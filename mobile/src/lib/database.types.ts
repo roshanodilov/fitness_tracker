@@ -391,14 +391,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "created_at": string,"full_name": string,"id": string,"role": Database["public"]['Enums']["app_role"] | null,"status": Database["public"]['Enums']["access_status"]
+                    "created_at": string,"full_name": string,"id": string,"is_owner": boolean,"role": Database["public"]['Enums']["app_role"] | null,"status": Database["public"]['Enums']["access_status"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"full_name": string,"id": string,"role"?: Database["public"]['Enums']["app_role"] | null,"status"?: Database["public"]['Enums']["access_status"]
+                    "created_at"?: string,"full_name": string,"id": string,"is_owner"?: boolean,"role"?: Database["public"]['Enums']["app_role"] | null,"status"?: Database["public"]['Enums']["access_status"]
                   }
                   Update: {
-                    "created_at"?: string,"full_name"?: string,"id"?: string,"role"?: Database["public"]['Enums']["app_role"] | null,"status"?: Database["public"]['Enums']["access_status"]
+                    "created_at"?: string,"full_name"?: string,"id"?: string,"is_owner"?: boolean,"role"?: Database["public"]['Enums']["app_role"] | null,"status"?: Database["public"]['Enums']["access_status"]
                   }
                   Relationships: [
                     
@@ -641,8 +641,17 @@ isOneToOne: false
 "set_user_access":
 { Args: { "enabled": boolean,"user_id": string }; Returns: undefined
                            },
+"set_user_role":
+{ Args: { "new_role": Database["public"]['Enums']["app_role"],"user_id": string }; Returns: undefined
+                           },
 "start_workout":
 { Args: { "workout": string }; Returns: undefined
+                           },
+"telegram_save":
+{ Args: { "new_user"?: string,"tg_id": number,"tg_phone": string,"tg_username": string }; Returns: string
+                           },
+"telegram_user":
+{ Args: { "tg_id": number }; Returns: string
                            }
           }
           Enums: {

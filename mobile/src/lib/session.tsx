@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, type PropsWithChildren, use, useEffect, useState } from 'react';
 
 import { supabase } from './supabase';
+import { autoLogin } from './telegram';
 
 async function fetchMe(id: string) {
   const [profile, contacts, link] = await Promise.all([
@@ -57,6 +58,7 @@ export function SessionProvider({ children }: PropsWithChildren) {
     refetch: me.refetch,
     // Выходим только на этом устройстве; сработает и без связи.
     signOut: async () => {
+      autoLogin.done = true;
       await supabase.auth.signOut({ scope: 'local' });
     },
   };

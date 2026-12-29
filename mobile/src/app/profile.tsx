@@ -6,11 +6,10 @@ import { useState } from 'react';
 import { athleteProfileQuery, type Coach, coachesQuery, saveProfile, useAction } from '@/data/queries';
 import type { Tables } from '@/lib/database.types';
 import { parseDate, parseNum, showDate } from '@/lib/format';
-import { entries, GOALS, SPECIALTIES } from '@/lib/labels';
+import { entries, GOALS, ROLES, SPECIALTIES } from '@/lib/labels';
 import { useMe, useSession } from '@/lib/session';
 import { Avatar, Button, Card, Chips, Empty, ErrorNote, Field, Fill, Header, Loaded, Row, Screen, Text } from '@/ui/kit';
 
-const ROLE = { athlete: 'Спортсмен', coach: 'Тренер', admin: 'Администратор' };
 
 export default function Profile() {
   const me = useMe();
@@ -89,7 +88,7 @@ function Form({ athlete, coach }: { athlete?: Tables<'athlete_profiles'>; coach?
       <Header title="Профиль" />
       <Row style={{ marginVertical: 4 }}>
         <Avatar name={f.name || me.full_name} size={60} dark={me.role !== 'athlete'} />
-        <Fill><Text v="heading">{me.full_name}</Text><Text v="note">{me.role ? ROLE[me.role] : ''}</Text></Fill>
+        <Fill><Text v="heading">{me.full_name}</Text><Text v="note">{me.is_owner ? 'Владелец' : me.role ? ROLES[me.role] : ''}</Text></Fill>
       </Row>
       <Card style={{ gap: 14 }}>
         <Field label="Имя и фамилия" value={f.name} onChangeText={set('name')} maxLength={80} />

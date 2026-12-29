@@ -38,3 +38,5 @@ export const SPECIALTIES = [
 ];
 
 export const entries = <K extends string, V>(map: Record<K, V>) => Object.entries(map) as [K, V][];
+
+export const ROLES: Record<Enums<'app_role'>, string> = { athlete: 'Спортсмен', coach: 'Тренер', admin: 'Администратор' };

@@ -11,7 +11,7 @@ export function useAction<Input = void>(run: (input: Input) => Promise<unknown>)
 
 // ---------- администратор ----------
 
-const PERSON = 'id, full_name, role, status, created_at, profile_private!profile_private_id_fkey(phone, telegram, wants_role, signup_note)' as const;
+const PERSON = '*, profile_private!profile_private_id_fkey(phone, telegram, wants_role, signup_note)' as const;
 
 export const registrationsQuery = queryOptions({
   queryKey: ['registrations'],
@@ -23,7 +23,7 @@ export const registrationsQuery = queryOptions({
   },
 });
 
-export const usersQuery = (role: 'athlete' | 'coach') =>
+export const usersQuery = (role: Enums<'app_role'>) =>
   queryOptions({
     queryKey: ['users', role],
     queryFn: async () =>
@@ -33,6 +33,9 @@ export const usersQuery = (role: 'athlete' | 'coach') =>
 export const reviewUser = async (v: { id: string; role: 'athlete' | 'coach' | null }) =>
   // Генератор типов не знает, что аргумент допускает NULL (отказ).
   supabase.rpc('review_user', { user_id: v.id, new_role: v.role as Enums<'app_role'> }).throwOnError();
+
+export const setRole = async (v: { id: string; role: Enums<'app_role'> }) =>
+  supabase.rpc('set_user_role', { user_id: v.id, new_role: v.role }).throwOnError();
 
 export const setAccess = async (v: { id: string; enabled: boolean }) =>
   supabase.rpc('set_user_access', { user_id: v.id, enabled: v.enabled }).throwOnError();

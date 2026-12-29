@@ -6,6 +6,7 @@
 //
 // GET         подключает бота к этой функции, достаточно открыть адрес в браузере;
 // POST        от Telegram: сообщения боту, подпись в заголовке;
+// POST {flush}     от базы: отправляет сообщения, которые ждут в очереди;
 // POST {initData}  от приложения: проверяет подпись Telegram и выдаёт одноразовый ключ входа.
 
 const env = (name: string) => Deno.env.get(name) ?? '';
@@ -135,6 +136,38 @@ async function onMessage(m: Message) {
   }
 }
 
+// ---------- сообщения из очереди ----------
+
+type Queued = { id: number; kind: string; telegram_id: number; full_name: string; role: 'athlete' | 'coach' | 'admin'; is_owner: boolean };
+
+const ROLE_TEXT = {
+  athlete: 'Теперь вы спортсмен в «Подходе». Выберите тренера и отправьте ему заявку: он составит программу и будет вести вас к цели.',
+  coach: 'Теперь вы тренер в «Подходе». Заполните карточку, и спортсмены смогут отправлять вам заявки.',
+  admin: 'Теперь вы администратор «Подхода». Новички ждут, когда вы определите их роль.',
+  owner: 'Теперь вы владелец «Подхода». Вам доступны все разделы управления и назначение администраторов.',
+};
+
+async function flush() {
+  const list: Queued[] = await supabase('/rest/v1/rpc/bot_take_messages', {});
+  for (const m of list) {
+    let failure: string | null = null;
+    try {
+      const name = m.full_name.trim().split(/\s+/)[0];
+      await telegram('sendMessage', {
+        chat_id: m.telegram_id,
+        text: `🎉 Поздравляем, ${name}!\n\n${ROLE_TEXT[m.is_owner ? 'owner' : m.role]}`,
+        reply_markup: { inline_keyboard: [[{ text: 'Войти в приложение', web_app: { url: APP_URL } }]] },
+      });
+    } catch (e) {
+      // Например, человек остановил бота.
+      console.error(e);
+      failure = String((e as Error).message);
+    }
+    await supabase('/rest/v1/rpc/bot_message_done', { message_id: m.id, failure });
+  }
+  return json({ ok: true });
+}
+
 // ---------- вход в приложение ----------
 
 async function signIn(initData: string) {
@@ -175,7 +208,8 @@ Deno.serve(async (req: Request) => {
       if (update.message) await onMessage(update.message);
       return json({ ok: true });
     }
-    const { initData } = await req.json();
+    const { initData, flush: wake } = await req.json();
+    if (wake === true) return await flush();
     return await signIn(String(initData ?? ''));
   } catch (e) {
     // Подробности только в журнал: в тексте может быть служебная информация.

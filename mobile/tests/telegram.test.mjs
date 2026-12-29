@@ -24,9 +24,11 @@ globalThis.Deno = {
   serve: (fn) => { handler = fn; },
 };
 const sent = [];
+let blocked = 0;
 const realFetch = globalThis.fetch;
 globalThis.fetch = async (url, init) => {
   if (!String(url).startsWith('https://api.telegram.org/')) return realFetch(url, init);
+  if (JSON.parse(init.body).chat_id === blocked) return Response.json({ ok: false, description: 'Forbidden: bot was blocked by the user' });
   sent.push({ method: String(url).split('/').at(-1), ...JSON.parse(init.body) });
   return Response.json({ ok: true, result: { username: 'test_bot' } });
 };
@@ -155,4 +157,43 @@ test('владелец и роли', async () => {
   await ok(owner.rpc('set_user_access', { user_id: student.uid, enabled: false }));
   await share(s, phone());
   assert.equal((await ok((await login(s.id)).from('profiles').select('status').eq('id', student.uid).single())).status, 'disabled');
+});
+
+test('бот поздравляет с каждой новой ролью один раз', async () => {
+  const [o, a, b] = [person('Старший'), person('Мария', { last_name: 'Ковалёва' }), person('Молчун')];
+  const number = phone();
+  for (const [p, n] of [[o, number], [a, phone()], [b, phone()]]) await share(p, n);
+  const uid = async (p) => (await login(p.id)).uid;
+  const got = (p) => sent.filter((x) => x.method === 'sendMessage' && x.chat_id === p.id && x.text.includes('Поздравляем'));
+  const flush = () => post({ flush: true });
+  sql(`select private.make_owner('${number}')`);
+  const owner = await login(o.id);
+  const maria = await uid(a);
+
+  await flush();
+  assert.match(got(o)[0].text, /владелец/);
+  assert.equal(got(a).length, 0);
+  await ok(owner.rpc('review_user', { user_id: maria, new_role: 'athlete' }));
+  await Promise.all([flush(), flush(), flush()]);
+  assert.equal(got(a).length, 1);
+  assert.match(got(a)[0].text, /Поздравляем, Мария![^]*спортсмен/);
+  assert.ok(got(a)[0].reply_markup.inline_keyboard[0][0].web_app.url);
+
+  // Закрыть и открыть доступ: роль прежняя, поздравлять не с чем.
+  await ok(owner.rpc('set_user_access', { user_id: maria, enabled: false }));
+  await ok(owner.rpc('set_user_access', { user_id: maria, enabled: true }));
+  await flush();
+  assert.equal(got(a).length, 1);
+  await ok(owner.rpc('set_user_role', { user_id: maria, new_role: 'coach' }));
+  await flush();
+  assert.match(got(a)[1].text, /тренер/);
+
+  // Бот остановлен: роль всё равно назначена, ошибка записана.
+  blocked = b.id;
+  const silent = await uid(b);
+  await ok(owner.rpc('review_user', { user_id: silent, new_role: 'athlete' }));
+  assert.equal((await flush()).status, 200);
+  assert.match(sql(`select error from private.bot_messages where user_id = '${silent}' and sent_at is null`), /blocked/);
+  await fails(owner.rpc('bot_take_messages'));
+  await fails(owner.rpc('bot_message_done', { message_id: 1 }));
 });

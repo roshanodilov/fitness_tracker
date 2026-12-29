@@ -6,7 +6,7 @@
 
 1. Войдите на [supabase.com](https://supabase.com/dashboard), нажмите **New project**. Придумайте имя и пароль базы, регион выберите Frankfurt. Подождите пару минут.
 2. Откройте [файл установки](https://raw.githubusercontent.com/roshanodilov/fitness_tracker/claude/project-thread-bwrjow/supabase/setup.sql), нажмите Ctrl+A и Ctrl+C.
-3. В Supabase откройте **SQL Editor**, вставьте текст (Ctrl+V) и нажмите **Run**. Если появится предупреждение, подтвердите запуск. Файл запускается один раз.
+3. В Supabase откройте **SQL Editor**, вставьте текст (Ctrl+V) и нажмите **Run**. Если появится предупреждение, выберите **Run without RLS**: файл сам включает эту защиту. Файл запускается один раз.
 4. Откройте **Authentication**, затем **Sign In / Providers**, затем **Email**. Выключите **Confirm email** и сохраните: новых людей и так проверяет администратор.
 5. Нажмите **Connect** вверху страницы. Скопируйте адрес проекта (`https://….supabase.co`) и ключ, который начинается с `sb_publishable_`. Если ключа нет, создайте его в **Settings → API Keys**. Ключ `sb_secret_` никому не давайте и никуда не вставляйте.
 
@@ -22,6 +22,8 @@
    | `EXPO_PUBLIC_SUPABASE_KEY` | ключ `sb_publishable_…` |
 
 4. Нажмите **Deploy**. Через несколько минут появится адрес вида `https://имя.netlify.app`. Откройте его: должна появиться страница входа.
+
+5. Откройте сайт для всех: **Project configuration → General → Visitor access → Project visibility**, для production выберите **Public** и нажмите **Save**. Иначе в Telegram появится «This site is private».
 
 Если переменные добавлены или исправлены позже, запустите публикацию заново: **Deploys → Trigger deploy**.
 

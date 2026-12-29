@@ -12,20 +12,20 @@
 
 ## 2. Адрес приложения
 
-1. Откройте [app.netlify.com/start](https://app.netlify.com/start), войдите через GitHub и выберите `fitness_tracker`.
-2. Ветка: `claude/project-thread-bwrjow`. Настройки сборки подставятся сами.
-3. В разделе **Environment variables** добавьте две переменные:
+1. Откройте [vercel.com/new](https://vercel.com/new), войдите через GitHub и нажмите **Import** рядом с `fitness_tracker`. Если его нет в списке, дайте Vercel доступ к репозиторию по ссылке на той же странице.
+2. В **Root Directory** нажмите **Edit** и выберите `mobile`. Остальные настройки сборки возьмутся из `vercel.json`.
+3. В разделе **Environment Variables** добавьте две переменные:
 
    | Имя | Значение |
    | --- | --- |
    | `EXPO_PUBLIC_SUPABASE_URL` | адрес проекта |
    | `EXPO_PUBLIC_SUPABASE_KEY` | ключ `sb_publishable_…` |
 
-4. Нажмите **Deploy**. Через несколько минут появится адрес вида `https://имя.netlify.app`. Откройте его: должна появиться страница входа.
+4. Нажмите **Deploy**. Через несколько минут появится адрес вида `https://имя.vercel.app`. Откройте его в приватном окне: должна появиться страница входа.
 
-5. Откройте сайт для всех: **Project configuration → General → Visitor access → Project visibility**, для production выберите **Public** и нажмите **Save**. Иначе в Telegram появится «This site is private».
+Если переменные добавлены или исправлены позже, запустите публикацию заново: **Deployments → … → Redeploy**.
 
-Если переменные добавлены или исправлены позже, запустите публикацию заново: **Deploys → Trigger deploy**.
+Бесплатный тариф Vercel только для личного, некоммерческого использования. Для платной работы с клиентами нужен Pro. Настройки для Netlify тоже остались в `netlify.toml`.
 
 ## 3. Бот
 
@@ -43,7 +43,7 @@ BotFather пришлёт токен бота. Это пароль: его вст
 4. Откройте функцию, в её настройках выключите проверку JWT (**Verify JWT**) и сохраните. Подлинность запросов функция проверяет сама.
 5. Откройте в браузере `https://ВАШ-ПРОЕКТ.supabase.co/functions/v1/telegram`. Должно появиться «готово: Бот … подключён».
 
-Если имя бота не `fitnessuzbekistan_bot`, добавьте в Netlify переменную `EXPO_PUBLIC_TELEGRAM_BOT`.
+Если имя бота не `fitnessuzbekistan_bot`, добавьте в Vercel переменную `EXPO_PUBLIC_TELEGRAM_BOT`.
 
 ## 5. Владелец
 

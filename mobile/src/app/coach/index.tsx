@@ -1,9 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { ChevronRight, ClipboardList, UserPlus } from 'lucide-react-native';
+import { ChevronRight, ClipboardList, MessageCircle, UserPlus, Wallet } from 'lucide-react-native';
 import { useState } from 'react';
 
 import { athletesQuery, coachesQuery, incomingRequestsQuery } from '@/data/queries';
+import { unreadQuery } from '@/data/chat';
+import { moneyQuery, payInfo } from '@/data/money';
 import { dayQuery, type DayWorkout, programsQuery } from '@/data/training';
 import { duration, showTime, today } from '@/lib/calendar';
 import { firstName, greeting, plural } from '@/lib/format';
@@ -25,13 +27,20 @@ export default function CoachHome() {
   const card = coaches.data?.find((c) => c.id === me.id);
   const list = activity.data ?? [];
   const count = (f: Filter) => list.filter(FILTERS[f].match).length;
+  const unread = Object.values(useQuery(unreadQuery(me.id)).data ?? {}).reduce((a, b) => a + b, 0);
+  const money = useQuery(moneyQuery);
+  const overdue = athletes.data && money.data
+    ? money.data.filter((m) => payInfo(m).state === 'over' && athletes.data.some((a) => a.athlete_id === m.athlete_id)).length : 0;
   const waiting = requests.data?.length ?? 0;
   const openRequests = () => router.navigate({ pathname: '/coach/athletes', params: { tab: 'requests' } });
   const arrow = <ChevronRight size={20} color={color.mute} />;
 
   return (
     <Screen nav onRefresh={() => { athletes.refetch(); requests.refetch(); activity.refetch(); }} refreshing={athletes.isRefetching}>
-      <TopBar><IconButton icon={UserPlus} label="Заявки" count={waiting} onPress={openRequests} /></TopBar>
+      <TopBar>
+        <IconButton icon={MessageCircle} label="Сообщения" count={unread} onPress={() => router.push('/chat')} />
+        <IconButton icon={UserPlus} label="Заявки" count={waiting} onPress={openRequests} />
+      </TopBar>
       <Title>{`${greeting()},\n${firstName(me.full_name)}`}</Title>
       <ErrorNote error={athletes.error ?? requests.error ?? coaches.error ?? activity.error} />
       <Card tint={color.lime} style={{ padding: 18, gap: 4 }}>
@@ -44,6 +53,10 @@ export default function CoachHome() {
           <Button small icon={UserPlus} title={plural(waiting, 'новая заявка', 'новые заявки', 'новых заявок')} onPress={openRequests} style={{ alignSelf: 'flex-start', marginTop: 8 }} />
         ) : null}
       </Card>
+      {overdue ? (
+        <Item left={<Badge icon={Wallet} tint={color.redSoft} ink={color.red} />} title={`Не оплатили: ${overdue}`} note="Откройте оплаты, чтобы напомнить" right={arrow}
+          onPress={() => router.navigate('/coach/payments')} />
+      ) : null}
       {card && (!card.bio || !card.specialties.length || card.price_month === null) ? (
         <Item left={<Badge icon={ClipboardList} tint={color.lime} />} title="Заполните свою карточку" right={arrow}
           note="Описание, специализацию и цены видят спортсмены при выборе тренера" onPress={() => router.push('/profile')} />

@@ -364,7 +364,7 @@ const s = StyleSheet.create({
   input: { minHeight: 50, borderRadius: 16, borderWidth: 1, borderColor: 'transparent', backgroundColor: color.bg, paddingHorizontal: 14, fontFamily: font.regular, fontSize: 16, color: color.ink },
   multiline: { minHeight: 96, paddingTop: 13, paddingBottom: 13, textAlignVertical: 'top' },
   search: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 50, borderRadius: 16, backgroundColor: color.card, paddingHorizontal: 14 },
-  searchInput: { flex: 1, minWidth: 0, height: 48, fontFamily: font.regular, fontSize: 16, color: color.ink },
+  searchInput: { flex: 1, minWidth: 0, height: 48, fontFamily: font.regular, fontSize: 16, color: color.ink, outlineWidth: 0 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: { minHeight: 40, borderRadius: 20, paddingHorizontal: 14, justifyContent: 'center' },
   chipScroll: { marginHorizontal: -18, flexGrow: 0 },

@@ -1,11 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { CalendarCheck, ChevronRight, ClipboardList, Target } from 'lucide-react-native';
+import { CalendarCheck, ChevronRight, ClipboardList, Footprints, Target, Utensils, Wallet } from 'lucide-react-native';
+import { Pressable } from 'react-native';
 
 import { athleteProfileQuery, coachesQuery, contactsQuery } from '@/data/queries';
+import { moneyQuery, PAY, payInfo } from '@/data/money';
+import { activityQuery, mealsQuery, targetsQuery } from '@/data/progress';
 import { dayQuery, workoutsQuery } from '@/data/training';
 import { addDays, phaseOf, PHASES, showTime, today } from '@/lib/calendar';
-import { firstName, greeting, plural } from '@/lib/format';
+import { firstName, greeting, num, plural } from '@/lib/format';
 import { GOALS } from '@/lib/labels';
 import { useMe } from '@/lib/session';
 import { Avatar, Badge, Button, Card, ErrorNote, Fill, Item, Row, Screen, Tag, Text, Title } from '@/ui/kit';
@@ -23,6 +26,11 @@ export default function AthleteHome() {
   const side = { role: 'athlete', id: me.id } as const;
   const day = useQuery(dayQuery(side, now));
   const ahead = useQuery(workoutsQuery(side, now, addDays(now, 120)));
+  const targets = useQuery(targetsQuery(me.id)).data;
+  const steps = useQuery(activityQuery(me.id, now, now)).data?.[0]?.steps ?? 0;
+  const kcal = (useQuery(mealsQuery(me.id, now)).data ?? []).reduce((n, m) => n + m.kcal, 0);
+  const money = useQuery(moneyQuery).data?.find((m) => m.coach_id === me.coachId);
+  const pay = money && payInfo(money);
   const pending = ahead.data?.filter((w) => w.status === 'pending').length ?? 0;
   const coach = coaches.data?.find((c) => c.id === me.coachId);
   const filled = bio.data && bio.data.birth_date && bio.data.height_cm;
@@ -58,6 +66,20 @@ export default function AthleteHome() {
           </Card>
         );
       })}
+      <Row>
+        {([
+          [Footprints, 'Шаги сегодня', num(steps), `из ${num(targets?.steps ?? 10000)}`, '/athlete/progress'],
+          [Utensils, 'Съедено', num(kcal), targets?.kcal ? `из ${num(targets.kcal)} ккал` : 'ккал', '/athlete/food'],
+        ] as const).map(([icon, label, value, note, href]) => (
+          <Pressable key={label} accessibilityRole="button" accessibilityLabel={`${label}: ${value} ${note}`} onPress={() => router.navigate(href)} style={{ flex: 1 }}>
+            <Card style={{ gap: 6 }}>
+              <Row style={{ justifyContent: 'space-between' }}><Text v="note" style={{ flex: 1 }}>{label}</Text><Badge icon={icon} size={36} /></Row>
+              <Text v="title" style={{ fontSize: 26 }}>{value}</Text>
+              <Text v="note">{note}</Text>
+            </Card>
+          </Pressable>
+        ))}
+      </Row>
       {pending ? (
         <Item left={<Badge icon={CalendarCheck} tint={color.lime} />} title={`Подтвердите: ${plural(pending, 'тренировка', 'тренировки', 'тренировок')}`}
           note="Посмотрите график и выберите время" right={<ChevronRight size={20} color={color.mute} />} onPress={() => router.navigate('/athlete/plan')} />
@@ -74,6 +96,9 @@ export default function AthleteHome() {
           </Row>
           <Contacts phone={contacts.data?.phone} telegram={contacts.data?.telegram} />
         </Card>
+      ) : null}
+      {pay ? (
+        <Item left={<Badge icon={Wallet} />} title="Оплата занятий" note={pay.note} right={<Tag tone={PAY[pay.state].tone}>{PAY[pay.state].label}</Tag>} onPress={() => router.push('/payments')} />
       ) : null}
       {bio.data && !filled ? (
         <Item

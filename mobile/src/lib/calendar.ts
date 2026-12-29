@@ -42,6 +42,13 @@ export function dayLabel(day: string): string {
   return `${WEEKDAYS[weekday(day)]}, ${d.getDate()} ${GENITIVE[d.getMonth()]}`;
 }
 
+/** «29 января», а в чужом году «29 января 2028». Принимает день или момент времени. */
+export function shortDate(at: string): string {
+  const d = at.length > 10 ? new Date(at) : parse(at);
+  const year = d.getFullYear() === new Date().getFullYear() ? '' : ` ${d.getFullYear()}`;
+  return `${d.getDate()} ${GENITIVE[d.getMonth()]}${year}`;
+}
+
 export function duration(seconds: number): string {
   const s = Math.max(0, Math.floor(seconds));
   const h = Math.floor(s / 3600);

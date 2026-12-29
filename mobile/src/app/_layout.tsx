@@ -73,6 +73,8 @@ function Routes() {
       </Stack.Protected>
       <Stack.Protected redirectTo={home} guard={athlete && Boolean(me?.coachId)}>
         <Stack.Screen name="athlete" />
+        <Stack.Screen name="payments" />
+        <Stack.Screen name="reminders" />
       </Stack.Protected>
       <Stack.Protected redirectTo={home} guard={coach}>
         <Stack.Screen name="coach" />
@@ -80,6 +82,9 @@ function Routes() {
         <Stack.Screen name="exercise/[id]" />
         <Stack.Screen name="program/[id]" />
         <Stack.Screen name="workout-edit/[id]" />
+        <Stack.Screen name="chat/index" />
+        <Stack.Screen name="chat/[id]" />
+        <Stack.Screen name="payment/[id]" />
       </Stack.Protected>
       <Stack.Protected redirectTo={home} guard={role === 'admin'}>
         <Stack.Screen name="admin" />

@@ -576,6 +576,11 @@ isOneToOne: false
             "assign_workouts":
 { Args: { "athlete": string,"days": (string)[],"note"?: string,"program": string }; Returns: number
                            },
+"athlete_stats":
+{ Args: { "athlete": string,"today": string }; Returns: {
+              "best_steps": number,"best_streak": number,"best_volume": number,"best_water": number,"done": number,"missed": number,"protein_days": number,"streak": number
+            }[]
+                           },
 "cancel_request":
 { Args: { "request_id": string }; Returns: undefined
                            },
@@ -591,6 +596,9 @@ isOneToOne: false
 "edit_workout":
 { Args: { "items": Json,"new_title": string,"note": string,"workout": string }; Returns: undefined
                            },
+"end_coaching":
+{ Args: { "athlete": string,"reason": string }; Returns: undefined
+                           },
 "finish_workout":
 { Args: { "workout": string }; Returns: undefined
                            },
@@ -600,13 +608,29 @@ isOneToOne: false
 "move_workout":
 { Args: { "new_day": string,"workout": string }; Returns: undefined
                            },
+"payment_status":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "athlete_id": string,"coach_id": string,"period_from": string,"period_until": string,"plan": Database["public"]['Enums']["payment_plan"],"price": number,"sessions_left": number,"sessions_total": number
+            }[]
+                           },
+"personal_records":
+{ Args: { "athlete": string }; Returns: {
+              "best": number,"exercise_id": string,"history": (number)[],"name": string
+            }[]
+                           },
 "previous_bests":
 { Args: { "workout": string }; Returns: {
               "best": number,"exercise_id": string
             }[]
                            },
+"record_payment":
+{ Args: { "athlete": string,"pay_method": Database["public"]['Enums']["payment_method"],"quantity": number,"start_day": string }; Returns: undefined
+                           },
 "request_move":
 { Args: { "reason": string,"workout": string }; Returns: undefined
+                           },
+"resume_coaching":
+{ Args: { "athlete": string }; Returns: undefined
                            },
 "review_user":
 { Args: { "new_role": Database["public"]['Enums']["app_role"],"user_id": string }; Returns: undefined

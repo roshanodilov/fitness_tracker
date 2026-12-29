@@ -80,20 +80,30 @@ export const decideRequest = async (v: { id: string; accept: boolean }) =>
 
 // ---------- ученики ----------
 
+type Roster = Awaited<ReturnType<typeof fetchRoster>>;
+
+async function fetchRoster(coachId: string) {
+  const { data } = await supabase
+    .from('coach_athletes')
+    .select('id, athlete_id, is_trial, started_at, ended_at, ended_by, end_reason, athlete:profiles!coach_athletes_athlete_id_fkey(full_name, athlete_profiles!athlete_profiles_id_fkey(*), profile_private!profile_private_id_fkey(phone, telegram))')
+    .eq('coach_id', coachId).order('started_at', { ascending: false }).throwOnError();
+  // Ученик мог уйти и вернуться: оставляем последнюю связь.
+  const seen = new Set<string>();
+  return data
+    .filter((l) => !seen.has(l.athlete_id) && seen.add(l.athlete_id))
+    .flatMap(({ athlete, ...link }) =>
+      athlete ? [{ ...link, name: athlete.full_name, bio: athlete.athlete_profiles, contacts: athlete.profile_private }] : [])
+    .sort((a, b) => a.name.localeCompare(b.name, 'ru'));
+}
+const onlyActive = (list: Roster) => list.filter((a) => !a.ended_at);
+
+/** Все ученики тренера, включая бывших. */
+export const rosterQuery = (coachId: string) =>
+  queryOptions({ queryKey: ['athletes', coachId], queryFn: () => fetchRoster(coachId) });
+
+/** Те, кто занимается сейчас. */
 export const athletesQuery = (coachId: string) =>
-  queryOptions({
-    queryKey: ['athletes', coachId],
-    queryFn: async () => {
-      const { data } = await supabase
-        .from('coach_athletes')
-        .select('id, athlete_id, is_trial, started_at, athlete:profiles!coach_athletes_athlete_id_fkey(full_name, athlete_profiles!athlete_profiles_id_fkey(*), profile_private!profile_private_id_fkey(phone, telegram))')
-        .eq('coach_id', coachId).is('ended_at', null).throwOnError();
-      return data
-        .flatMap(({ athlete, ...link }) =>
-          athlete ? [{ ...link, name: athlete.full_name, bio: athlete.athlete_profiles, contacts: athlete.profile_private }] : [])
-        .sort((a, b) => a.name.localeCompare(b.name, 'ru'));
-    },
-  });
+  queryOptions({ queryKey: ['athletes', coachId], queryFn: () => fetchRoster(coachId), select: onlyActive });
 
 export const contactsQuery = (id: string) =>
   queryOptions({

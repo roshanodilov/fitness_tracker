@@ -220,6 +220,49 @@ test('тренировка: назначение, правка дня, подт�
   await fails(coach.rpc('fill_workout', { wid: first.id, coach: coach.uid, items }));
 });
 
+test('рекорды и статистика видны только своей паре', async () => {
+  const [rec] = await ok(coach.rpc('personal_records', { athlete: athlete.uid }));
+  assert.deepEqual([rec.best, rec.history], [62.5, [62.5]]);
+  await empty(rival.rpc('personal_records', { athlete: athlete.uid }));
+  const [st] = await ok(athlete.rpc('athlete_stats', { athlete: athlete.uid, today }));
+  assert.deepEqual([st.done, st.missed, st.streak, st.best_streak, st.best_volume], [1, 0, 1, 1, 500]);
+  const [hidden] = await ok(rival.rpc('athlete_stats', { athlete: athlete.uid, today }));
+  assert.equal(hidden.done, 0);
+});
+
+test('оплаты: периоды подряд, пакеты занятий, чужим закрыто', async () => {
+  const pay = (who, quantity, start_day) => who.rpc('record_payment', { athlete: athlete.uid, quantity, pay_method: 'card', start_day });
+  await fails(pay(coach, 1, today), 'P0001');
+  await ok(coach.from('payment_terms').insert({ athlete_id: athlete.uid, plan: 'monthly', price: 500000 }));
+  await fails(rival.from('payment_terms').insert({ athlete_id: athlete.uid, plan: 'monthly', price: 1 }), '42501');
+  await fails(pay(rival, 1, today), 'P0001');
+  await fails(pay(athlete, 1, today));
+  // Прежний период в тесте выше закончился 2027-01-01.
+  await ok(pay(coach, 2, today));
+  const [row] = await ok(athlete.rpc('payment_status'));
+  assert.deepEqual([row.period_from, row.period_until], ['2027-01-01', '2027-03-01']);
+  await empty(rival.rpc('payment_status'));
+  await ok(coach.from('payment_terms').update({ plan: 'sessions', price: 90000 }).eq('athlete_id', athlete.uid));
+  await ok(pay(coach, 8, today));
+  const [pack] = await ok(coach.rpc('payment_status'));
+  assert.deepEqual([pack.sessions_total, pack.sessions_left], [8, 7]);
+  assert.equal((await ok(athlete.from('payments').select('amount').eq('plan', 'sessions').single())).amount, 720000);
+});
+
+test('ученик ушёл и вернулся', async () => {
+  await fails(rival.rpc('end_coaching', { athlete: athlete.uid, reason: '' }), 'P0002');
+  await fails(athlete.rpc('end_coaching', { athlete: athlete.uid, reason: '' }), '42501');
+  await ok(coach.rpc('end_coaching', { athlete: athlete.uid, reason: 'Переезд' }));
+  assert.deepEqual((await ok(coach.from('workouts').select('status'))).map((w) => w.status), ['done']);
+  await empty(coach.from('body_weights').select());
+  assert.equal((await ok(coach.from('profile_private').select().eq('id', athlete.uid))).length, 1);
+  await fails(coach.from('messages').insert({ coach_id: coach.uid, athlete_id: athlete.uid, body: 'x' }), '42501');
+  await fails(rival.rpc('resume_coaching', { athlete: athlete.uid }), 'P0001');
+  await ok(coach.rpc('resume_coaching', { athlete: athlete.uid }));
+  await fails(coach.rpc('resume_coaching', { athlete: athlete.uid }), 'P0001');
+  assert.equal((await ok(coach.from('body_weights').select())).length, 1);
+});
+
 test('отключённый пользователь сразу теряет доступ', async () => {
   await ok(admin.rpc('set_user_access', { user_id: coach.uid, enabled: false }));
   await empty(coach.from('body_weights').select());

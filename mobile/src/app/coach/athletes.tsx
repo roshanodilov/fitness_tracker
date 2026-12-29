@@ -3,7 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Check, ChevronRight } from 'lucide-react-native';
 import { useState } from 'react';
 
-import { athletesQuery, decideRequest, incomingRequestsQuery, useAction } from '@/data/queries';
+import { decideRequest, incomingRequestsQuery, rosterQuery, useAction } from '@/data/queries';
 import { when } from '@/lib/format';
 import { GOALS, REQUEST_KIND } from '@/lib/labels';
 import { useMe } from '@/lib/session';
@@ -13,28 +13,29 @@ import { color } from '@/ui/theme';
 export default function Athletes() {
   const me = useMe();
   const { tab } = useLocalSearchParams<{ tab?: string }>();
-  const athletes = useQuery(athletesQuery(me.id));
+  const athletes = useQuery(rosterQuery(me.id));
   const requests = useQuery(incomingRequestsQuery(me.id));
-  const current = tab === 'requests' ? 'requests' : 'active';
+  const current = tab === 'requests' || tab === 'all' ? tab : 'active';
 
   return (
     <Screen nav onRefresh={() => { athletes.refetch(); requests.refetch(); }} refreshing={athletes.isRefetching}>
       <Title>Ученики</Title>
       <Segments
-        options={[['active', `Активные · ${athletes.data?.length ?? '…'}`], ['requests', `Заявки · ${requests.data?.length ?? '…'}`]] as const}
+        options={[['active', `Активные · ${athletes.data?.filter((a) => !a.ended_at).length ?? '…'}`], ['all', 'Все'], ['requests', `Заявки · ${requests.data?.length ?? '…'}`]] as const}
         value={current}
         onChange={(next) => router.setParams({ tab: next })}
       />
-      {current === 'active' ? <Active query={athletes} /> : <Requests query={requests} />}
+      {current === 'requests' ? <Requests query={requests} /> : <List query={athletes} all={current === 'all'} />}
     </Screen>
   );
 }
 
-function Active({ query }: { query: ReturnType<typeof useQuery<Awaited<ReturnType<NonNullable<ReturnType<typeof athletesQuery>['queryFn']>>>>> }) {
+function List({ query, all: everyone }: { all: boolean; query: ReturnType<typeof useQuery<Awaited<ReturnType<NonNullable<ReturnType<typeof rosterQuery>['queryFn']>>>>> }) {
   const [q, setQ] = useState('');
   return (
     <Loaded query={query}>
-      {(all) => {
+      {(roster) => {
+        const all = everyone ? roster : roster.filter((a) => !a.ended_at);
         if (!all.length) return <Empty>Пока никого нет. Ученики появятся, когда вы примете их заявки</Empty>;
         const list = all.filter((a) => a.name.toLowerCase().includes(q.trim().toLowerCase()));
         return (
@@ -46,7 +47,7 @@ function Active({ query }: { query: ReturnType<typeof useQuery<Awaited<ReturnTyp
                 left={<Avatar name={a.name} size={48} />}
                 title={a.name}
                 note={a.bio?.goal ? GOALS[a.bio.goal] : undefined}
-                right={a.is_trial ? <Tag tone="wait">Пробная</Tag> : <ChevronRight size={20} color={color.mute} />}
+                right={a.ended_at ? <Tag tone="mute">Не занимается</Tag> : a.is_trial ? <Tag tone="wait">Пробная</Tag> : <ChevronRight size={20} color={color.mute} />}
                 onPress={() => router.push({ pathname: '/student/[id]', params: { id: a.athlete_id } })}
               />
             ))}

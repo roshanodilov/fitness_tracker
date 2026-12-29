@@ -1,8 +1,11 @@
 import { CalendarDays, ClipboardList, House, Users, Wallet } from 'lucide-react-native';
 
+import { useLiveMessages } from '@/data/chat';
+import { useMe } from '@/lib/session';
 import { PillTabs } from '@/ui/TabBar';
 
 export default function CoachLayout() {
+  useLiveMessages('coach', useMe().id);
   return (
     <PillTabs items={[
       { name: 'index', label: 'Главная', icon: House },

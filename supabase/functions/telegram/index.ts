@@ -11,7 +11,7 @@
 
 const env = (name: string) => Deno.env.get(name) ?? '';
 const TOKEN = env('TELEGRAM_BOT_TOKEN').trim();
-const APP_URL = env('APP_URL').trim() || 'https://fitness-tracker-7y60.netlify.app';
+const APP_URL = env('APP_URL').trim() || 'https://fitnesstracker-mobile.vercel.app';
 const API = env('SUPABASE_URL');
 const KEY = env('SUPABASE_SERVICE_ROLE_KEY') || Object.values(JSON.parse(env('SUPABASE_SECRET_KEYS') || '{}'))[0] as string;
 const MAX_AGE = 24 * 60 * 60;

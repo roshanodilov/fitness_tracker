@@ -391,14 +391,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "created_at": string,"full_name": string,"id": string,"is_owner": boolean,"role": Database["public"]['Enums']["app_role"] | null,"status": Database["public"]['Enums']["access_status"]
+                    "created_at": string,"full_name": string,"id": string,"is_owner": boolean,"role": Database["public"]['Enums']["app_role"] | null,"status": Database["public"]['Enums']["access_status"],"trains": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"full_name": string,"id": string,"is_owner"?: boolean,"role"?: Database["public"]['Enums']["app_role"] | null,"status"?: Database["public"]['Enums']["access_status"]
+                    "created_at"?: string,"full_name": string,"id": string,"is_owner"?: boolean,"role"?: Database["public"]['Enums']["app_role"] | null,"status"?: Database["public"]['Enums']["access_status"],"trains"?: boolean
                   }
                   Update: {
-                    "created_at"?: string,"full_name"?: string,"id"?: string,"is_owner"?: boolean,"role"?: Database["public"]['Enums']["app_role"] | null,"status"?: Database["public"]['Enums']["access_status"]
+                    "created_at"?: string,"full_name"?: string,"id"?: string,"is_owner"?: boolean,"role"?: Database["public"]['Enums']["app_role"] | null,"status"?: Database["public"]['Enums']["access_status"],"trains"?: boolean
                   }
                   Relationships: [
                     
@@ -643,6 +643,9 @@ isOneToOne: false
                            },
 "set_user_role":
 { Args: { "new_role": Database["public"]['Enums']["app_role"],"user_id": string }; Returns: undefined
+                           },
+"start_training":
+{ Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "start_workout":
 { Args: { "workout": string }; Returns: undefined

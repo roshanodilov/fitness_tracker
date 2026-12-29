@@ -14,7 +14,7 @@ export default function MyPayments() {
       <Header title="Оплаты" />
       <Loaded query={money}>
         {(all) => {
-          const mine = all.find((m) => m.coach_id === me.coachId);
+          const mine = all.find((m) => m.coach_id === me.coachId && m.athlete_id === me.id);
           return mine ? <PayCard money={mine} /> : <Empty>Тренер ещё не указал условия оплаты</Empty>;
         }}
       </Loaded>

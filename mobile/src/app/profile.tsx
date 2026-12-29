@@ -1,13 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { LogOut } from 'lucide-react-native';
+import { Dumbbell, LogOut, ShieldCheck } from 'lucide-react-native';
 import { useState } from 'react';
 
 import { athleteProfileQuery, type Coach, coachesQuery, saveProfile, useAction } from '@/data/queries';
 import type { Tables } from '@/lib/database.types';
 import { parseDate, parseNum, showDate } from '@/lib/format';
 import { entries, GOALS, ROLES, SPECIALTIES } from '@/lib/labels';
-import { useMe, useSession } from '@/lib/session';
+import { switchMode, useMe, useSession } from '@/lib/session';
 import { Avatar, Button, Card, Chips, Empty, ErrorNote, Field, Fill, Header, Loaded, Row, Screen, Text } from '@/ui/kit';
 
 
@@ -88,8 +88,9 @@ function Form({ athlete, coach }: { athlete?: Tables<'athlete_profiles'>; coach?
       <Header title="Профиль" />
       <Row style={{ marginVertical: 4 }}>
         <Avatar name={f.name || me.full_name} size={60} dark={me.role !== 'athlete'} />
-        <Fill><Text v="heading">{me.full_name}</Text><Text v="note">{me.is_owner ? 'Владелец' : me.role ? ROLES[me.role] : ''}</Text></Fill>
+        <Fill><Text v="heading">{me.full_name}</Text><Text v="note">{me.is_owner && me.role === 'admin' ? 'Владелец' : me.role ? ROLES[me.role] : ''}</Text></Fill>
       </Row>
+      {me.isAdmin ? <ModeCard /> : null}
       <Card style={{ gap: 14 }}>
         <Field label="Имя и фамилия" value={f.name} onChangeText={set('name')} maxLength={80} />
         <Field label="Телефон" value={f.phone} onChangeText={set('phone')} keyboardType="phone-pad" maxLength={30} />
@@ -124,5 +125,28 @@ function Form({ athlete, coach }: { athlete?: Tables<'athlete_profiles'>; coach?
       ) : null}
       <Button kind="soft" icon={LogOut} title="Выйти" onPress={signOut} />
     </Screen>
+  );
+}
+
+/** Администратор тоже может тренироваться: разделы переключаются здесь. */
+function ModeCard() {
+  const me = useMe();
+  const { refetch } = useSession();
+  const training = me.role === 'athlete';
+  const change = useAction(async () => {
+    await switchMode(me, training ? 'admin' : 'athlete');
+    await refetch();
+    router.replace('/');
+  });
+  return (
+    <Card style={{ gap: 12 }}>
+      <Text v="heading">{training ? 'Вы в режиме спортсмена' : 'Тренируетесь сами?'}</Text>
+      <Text v="note">{training
+        ? 'Новички, роли и пользователи ждут в разделе управления.'
+        : 'Откройте приложение как спортсмен: выберите тренера, ведите план, питание и прогресс. Ваши права сохранятся.'}</Text>
+      <ErrorNote error={change.error} />
+      <Button kind={training ? 'soft' : 'lime'} icon={training ? ShieldCheck : Dumbbell} busy={change.isPending} onPress={() => change.mutate()}
+        title={training ? 'Вернуться в управление' : 'Перейти в режим спортсмена'} />
+    </Card>
   );
 }

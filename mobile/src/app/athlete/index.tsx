@@ -29,7 +29,7 @@ export default function AthleteHome() {
   const targets = useQuery(targetsQuery(me.id)).data;
   const steps = useQuery(activityQuery(me.id, now, now)).data?.[0]?.steps ?? 0;
   const kcal = (useQuery(mealsQuery(me.id, now)).data ?? []).reduce((n, m) => n + m.kcal, 0);
-  const money = useQuery(moneyQuery).data?.find((m) => m.coach_id === me.coachId);
+  const money = useQuery(moneyQuery).data?.find((m) => m.coach_id === me.coachId && m.athlete_id === me.id);
   const pay = money && payInfo(money);
   const pending = ahead.data?.filter((w) => w.status === 'pending').length ?? 0;
   const coach = coaches.data?.find((c) => c.id === me.coachId);

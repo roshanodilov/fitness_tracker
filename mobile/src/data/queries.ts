@@ -45,7 +45,9 @@ export const setAccess = async (v: { id: string; enabled: boolean }) =>
 export const coachesQuery = queryOptions({
   queryKey: ['coaches'],
   queryFn: async () => {
-    const { data } = await supabase.from('coach_profiles').select('*, profile:profiles!coach_profiles_id_fkey!inner(full_name)').throwOnError();
+    const { data } = await supabase.from('coach_profiles').select('*, profile:profiles!coach_profiles_id_fkey!inner(full_name)')
+      // Администратору база отдаёт и бывших тренеров, а здесь нужны только действующие.
+      .eq('profile.role', 'coach').eq('profile.status', 'active').throwOnError();
     return data.map(({ profile, ...c }) => ({ ...c, name: profile.full_name }));
   },
 });

@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Session } from '@supabase/supabase-js';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, type PropsWithChildren, use, useEffect, useState } from 'react';
@@ -5,13 +6,30 @@ import { createContext, type PropsWithChildren, use, useEffect, useState } from 
 import { supabase } from './supabase';
 import { autoLogin } from './telegram';
 
+const modeKey = (id: string) => `podhod-mode-${id}`;
+
 async function fetchMe(id: string) {
-  const [profile, contacts, link] = await Promise.all([
+  const [profile, contacts, link, mode] = await Promise.all([
     supabase.from('profiles').select('*').eq('id', id).single().throwOnError(),
     supabase.from('profile_private').select('*').eq('id', id).single().throwOnError(),
     supabase.from('coach_athletes').select('coach_id').eq('athlete_id', id).is('ended_at', null).maybeSingle().throwOnError(),
+    AsyncStorage.getItem(modeKey(id)),
   ]);
-  return { ...profile.data, contacts: contacts.data, coachId: link.data?.coach_id ?? null };
+  const { role, trains } = profile.data;
+  return {
+    ...profile.data,
+    // Администратор может открыть раздел спортсмена. Права в базе при этом те же, меняются только экраны.
+    role: trains && mode === 'athlete' ? mode : role,
+    isAdmin: role === 'admin',
+    contacts: contacts.data,
+    coachId: link.data?.coach_id ?? null,
+  };
+}
+
+/** Перейти из управления в раздел спортсмена или обратно. Выбор помнит это устройство. */
+export async function switchMode(me: Me, mode: 'athlete' | 'admin') {
+  if (mode === 'athlete' && !me.trains) await supabase.rpc('start_training').throwOnError();
+  await AsyncStorage.setItem(modeKey(me.id), mode);
 }
 
 export type Me = Awaited<ReturnType<typeof fetchMe>>;

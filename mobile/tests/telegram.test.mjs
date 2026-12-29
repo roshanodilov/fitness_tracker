@@ -159,6 +159,37 @@ test('владелец и роли', async () => {
   assert.equal((await ok((await login(s.id)).from('profiles').select('status').eq('id', student.uid).single())).status, 'disabled');
 });
 
+test('владелец тренируется сам и остаётся владельцем', async () => {
+  const [o, c, x] = [person('Хозяин'), person('Наставник'), person('Прохожий')];
+  const number = phone();
+  for (const [p, n] of [[o, number], [c, phone()], [x, phone()]]) await share(p, n);
+  sql(`select private.make_owner('${number}')`);
+  const [owner, coach, other] = [await login(o.id), await login(c.id), await login(x.id)];
+  await ok(owner.rpc('review_user', { user_id: coach.uid, new_role: 'coach' }));
+  await ok(owner.rpc('review_user', { user_id: other.uid, new_role: 'athlete' }));
+
+  const ask = () => owner.from('coach_requests').insert({ coach_id: coach.uid, kind: 'join', goal: 'gain' }).select().single();
+  await fails(ask());
+  await fails(other.rpc('start_training'));
+  await fails(owner.from('profiles').update({ trains: true }).eq('id', owner.uid));
+  await ok(owner.rpc('start_training'));
+  await ok(owner.rpc('start_training'));
+
+  const req = await ok(ask());
+  await ok(coach.rpc('decide_request', { request_id: req.id, accept: true }));
+  await ok(owner.from('body_weights').insert({ day: '2026-12-29', kg: 80 }));
+  assert.equal((await ok(coach.from('body_weights').select().eq('athlete_id', owner.uid))).length, 1);
+  await ok(owner.from('messages').insert({ coach_id: coach.uid, athlete_id: owner.uid, body: 'Привет' }));
+
+  // Права управления на месте, а чужие тренировки и записи писать по-прежнему нельзя.
+  await ok(owner.rpc('set_user_role', { user_id: other.uid, new_role: 'admin' }));
+  await fails(owner.from('body_weights').insert({ athlete_id: coach.uid, day: '2026-12-29', kg: 80 }));
+  // Снятый администратор теряет и вторую возможность.
+  await ok(other.rpc('start_training'));
+  await ok(owner.rpc('set_user_role', { user_id: other.uid, new_role: 'coach' }));
+  assert.equal((await ok(other.from('profiles').select('trains').eq('id', other.uid).single())).trains, false);
+});
+
 test('бот поздравляет с каждой новой ролью один раз', async () => {
   const [o, a, b] = [person('Старший'), person('Мария', { last_name: 'Ковалёва' }), person('Молчун')];
   const number = phone();

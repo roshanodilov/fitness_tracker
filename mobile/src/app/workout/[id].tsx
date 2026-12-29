@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ArrowUp, Check, Lightbulb, Play, Trophy } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { Linking, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { useAction } from '@/data/queries';
 import {
@@ -12,6 +12,7 @@ import { dayLabel, duration, phaseOf, PHASES, showTime, today } from '@/lib/cale
 import { num, parseNum, plural } from '@/lib/format';
 import { UNITS } from '@/lib/labels';
 import { useMe } from '@/lib/session';
+import { openUrl } from '@/lib/telegram';
 import { ConfirmSheet, MoveRequestSheet } from '@/ui/ConfirmSheets';
 import { Button, Card, Empty, ErrorNote, Fill, Header, IconButton, Loaded, Row, Screen, Sheet, Tag, Text } from '@/ui/kit';
 import { MonthGrid } from '@/ui/MonthGrid';
@@ -152,7 +153,7 @@ function TechSheet({ exercise: e, onClose }: { exercise?: WorkoutExercise; onClo
         </Card>
       ) : null}
       {e.breathing ? <Card tint={color.bg}><Text v="note">Дыхание</Text><Text>{e.breathing}</Text></Card> : null}
-      {e.video_url ? <Button icon={Play} title="Смотреть видео" onPress={() => Linking.openURL(e.video_url)} /> : null}
+      {e.video_url ? <Button icon={Play} title="Смотреть видео" onPress={() => openUrl(e.video_url)} /> : null}
     </Sheet>
   );
 }

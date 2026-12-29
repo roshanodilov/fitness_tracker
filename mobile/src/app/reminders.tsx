@@ -43,7 +43,7 @@ export default function Reminders() {
   return (
     <Screen>
       <Header title="Напоминания" />
-      {Platform.OS === 'web' ? <Text v="note">Уведомления приходят на телефон. В браузере список можно только настроить.</Text> : null}
+      {Platform.OS === 'web' ? <Text v="note">Здесь список можно только настроить. Уведомления приходят в приложении для телефона, в Telegram и браузере их пока нет.</Text> : null}
       {denied ? <Card tint={color.amberSoft}><Text tint={color.amber}>Уведомления выключены. Разрешите их для «Подхода» в настройках телефона.</Text></Card> : null}
       <ErrorNote error={add.error ?? toggle.error ?? remove.error} />
       <Loaded query={query}>

@@ -18,12 +18,15 @@ Expo (React Native) и Supabase. Код приложения лежит здес
 ## Чего ещё нет
 
 - Шаги вводятся вручную: для «Здоровья» и Health Connect нужна собственная сборка вместо Expo Go.
+- Напоминаний и сообщений от бота в Telegram, входа без пароля по аккаунту Telegram.
 - Push-уведомлений о сообщениях и тренировках, когда приложение закрыто.
 - Восстановления пароля, отзывов о тренере и онлайн-оплаты.
 
 ## Запуск
 
-Нужны Node.js 22 и проект на [supabase.com](https://supabase.com/dashboard).
+Проще всего открыть приложение через Telegram-бота, на компьютер ничего ставить не нужно: [инструкция](TELEGRAM.md).
+
+Для разработки и запуска на телефоне нужны Node.js 22 и проект на [supabase.com](https://supabase.com/dashboard).
 
 1. Создать таблицы. В корне репозитория:
 
@@ -66,3 +69,5 @@ npm run test:backend   # права доступа; нужен Docker и `npx su
 ```
 npx supabase gen types typescript --local > mobile/src/lib/database.types.ts
 ```
+
+После новой миграции пересоберите файл установки: `node supabase/build-setup.mjs`.

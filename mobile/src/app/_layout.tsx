@@ -12,6 +12,7 @@ import { ActivityIndicator, AppState, Platform, View } from 'react-native';
 
 import { homeFor, SessionProvider, useSession } from '@/lib/session';
 import { isConfigured } from '@/lib/supabase';
+import { useTelegram } from '@/lib/telegram';
 import { Badge, Button, Card, ErrorNote, Screen, Text, Title } from '@/ui/kit';
 import { color } from '@/ui/theme';
 
@@ -37,6 +38,7 @@ export default function RootLayout() {
 }
 
 function Routes() {
+  useTelegram();
   const { session, me, error, refetch, signOut } = useSession();
 
   if (session === undefined) return <Splash />;

@@ -1,0 +1,15 @@
+# Публикация веб-версии: она открывается в браузере и внутри Telegram.
+[build]
+  base = "mobile"
+  command = "npm run build:web"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+  # Адрес и публичный ключ Supabase и должны быть видны в приложении.
+  SECRETS_SCAN_OMIT_KEYS = "EXPO_PUBLIC_SUPABASE_URL,EXPO_PUBLIC_SUPABASE_KEY"
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

@@ -25,9 +25,16 @@ globalThis.Deno = {
 };
 const sent = [];
 let blocked = 0;
+const photos = new Map();
 const realFetch = globalThis.fetch;
 globalThis.fetch = async (url, init) => {
   if (!String(url).startsWith('https://api.telegram.org/')) return realFetch(url, init);
+  if (String(url).includes('/file/')) return new Response(String(url).split('/').at(-1));
+  if (String(url).endsWith('/getUserProfilePhotos')) {
+    const has = photos.get(JSON.parse(init.body).user_id);
+    return Response.json({ ok: true, result: { photos: has ? [[{ file_id: has }, { file_id: 'big' }]] : [] } });
+  }
+  if (String(url).endsWith('/getFile')) return Response.json({ ok: true, result: { file_path: `photos/${JSON.parse(init.body).file_id}` } });
   if (JSON.parse(init.body).chat_id === blocked) return Response.json({ ok: false, description: 'Forbidden: bot was blocked by the user' });
   sent.push({ method: String(url).split('/').at(-1), ...JSON.parse(init.body) });
   return Response.json({ ok: true, result: { username: 'test_bot' } });
@@ -227,4 +234,29 @@ test('бот поздравляет с каждой новой ролью оди
   assert.match(sql(`select error from private.bot_messages where user_id = '${silent}' and sent_at is null`), /blocked/);
   await fails(owner.rpc('bot_take_messages'));
   await fails(owner.rpc('bot_message_done', { message_id: 1 }));
+});
+
+test('фото из Telegram видят администратор и сам человек', async () => {
+  const [o, a, b] = [person('Глава'), person('Фотогеничный'), person('Любопытный')];
+  photos.set(a.id, 'small');
+  const number = phone();
+  for (const [p, n] of [[o, number], [a, phone()], [b, phone()]]) await share(p, n);
+  sql(`select private.make_owner('${number}')`);
+  const [owner, own, other] = [await login(o.id), await login(a.id), await login(b.id)];
+  await ok(owner.rpc('review_user', { user_id: other.uid, new_role: 'athlete' }));
+  const read = async (c) => (await ok(c.from('profile_photos').select('photo').eq('id', own.uid)))[0]?.photo;
+  assert.equal(await read(owner), `data:image/jpeg;base64,${Buffer.from('small').toString('base64')}`);
+  assert.ok(await read(own));
+  assert.equal(await read(other), undefined);
+  await fails(owner.from('profile_photos').insert({ id: other.uid, photo: 'data:image/png;base64,' }));
+  await fails(owner.rpc('bot_photos_due'));
+  await fails(owner.rpc('bot_photo_done', { person: own.uid, new_photo: null }));
+
+  // Неделю фото не трогаем, потом замечаем, что его убрали.
+  photos.delete(a.id);
+  await post({ flush: true });
+  assert.ok(await read(owner));
+  sql(`update private.telegram_accounts set photo_due_at = now() where user_id = '${own.uid}'`);
+  await post({ flush: true });
+  assert.equal(await read(owner), undefined);
 });

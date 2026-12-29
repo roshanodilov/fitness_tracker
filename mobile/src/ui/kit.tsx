@@ -3,7 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import { ChevronLeft, type LucideIcon, Search } from 'lucide-react-native';
 import type { PropsWithChildren, ReactNode } from 'react';
 import {
-  ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView,
+  ActivityIndicator, Image, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView,
   StyleSheet, Text as RNText, TextInput, type TextInputProps, type TextProps, View, type ViewProps,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -114,7 +114,8 @@ export function Item({ left, title, note, right, onPress, label }: {
   );
 }
 
-export function Avatar({ name, size = 44, dark }: { name: string; size?: number; dark?: boolean }) {
+export function Avatar({ name, size = 44, dark, photo }: { name: string; size?: number; dark?: boolean; photo?: string }) {
+  if (photo) return <Image accessible={false} source={{ uri: photo }} style={{ width: size, height: size, borderRadius: size / 2 }} />;
   const tints = ['#e3f5a0', '#ffd2c2', '#cfe3ff', '#f1d9ff', '#ffe08a', '#c8f0e0'];
   const hash = [...name].reduce((sum, ch) => sum + ch.charCodeAt(0), 0);
   return (

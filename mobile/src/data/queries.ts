@@ -11,7 +11,7 @@ export function useAction<Input = void>(run: (input: Input) => Promise<unknown>)
 
 // ---------- администратор ----------
 
-const PERSON = '*, profile_private!profile_private_id_fkey(phone, telegram, wants_role, signup_note)' as const;
+const PERSON = '*, profile_private!profile_private_id_fkey(phone, telegram, wants_role, signup_note), profile_photos(photo)' as const;
 
 export const registrationsQuery = queryOptions({
   queryKey: ['registrations'],
@@ -29,6 +29,28 @@ export const usersQuery = (role: Enums<'app_role'>) =>
     queryFn: async () =>
       (await supabase.from('profiles').select(PERSON).eq('role', role).in('status', ['active', 'disabled']).order('full_name').throwOnError()).data,
   });
+
+/** Всё о человеке для карточки администратора. */
+export const personQuery = (id: string) =>
+  queryOptions({
+    queryKey: ['users', 'card', id],
+    queryFn: async () => {
+      const [person, links] = await Promise.all([
+        supabase.from('profiles')
+          .select('*, profile_private!profile_private_id_fkey(phone, telegram, reviewed_at), profile_photos(photo), athlete_profiles!athlete_profiles_id_fkey(*), coach_profiles!coach_profiles_id_fkey(*)')
+          .eq('id', id).maybeSingle().throwOnError(),
+        supabase.from('coach_athletes')
+          .select('coach_id, athlete_id, is_trial, started_at, ended_at, athlete:profiles!coach_athletes_athlete_id_fkey(full_name), coach:coach_profiles!coach_athletes_coach_id_fkey(profile:profiles!coach_profiles_id_fkey(full_name))')
+          .or(`athlete_id.eq.${id},coach_id.eq.${id}`).order('started_at', { ascending: false }).throwOnError(),
+      ]);
+      const name = (l: (typeof links.data)[number]) => (l.coach_id === id ? l.athlete?.full_name : l.coach?.profile?.full_name) ?? 'Без имени';
+      return person.data && { ...person.data, links: links.data.map((l) => ({ ...l, name: name(l) })) };
+    },
+  });
+export type PersonCard = NonNullable<Awaited<ReturnType<NonNullable<ReturnType<typeof personQuery>['queryFn']>>>>;
+
+/** Просит бота обновить фото из Telegram. Не вышло: останутся прежние фото или буквы имени. */
+export const refreshPhotos = () => supabase.functions.invoke('telegram', { body: { flush: true } });
 
 export const reviewUser = async (v: { id: string; role: 'athlete' | 'coach' | null }) =>
   // Генератор типов не знает, что аргумент допускает NULL (отказ).

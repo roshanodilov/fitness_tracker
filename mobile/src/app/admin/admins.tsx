@@ -37,7 +37,7 @@ function Pick({ onClose }: { onClose: () => void }) {
       <ErrorNote error={give.error ?? athletes.error ?? coaches.error} />
       <Text v="note">Роль администратора заменит прежнюю. Вернуть её можно в любой момент.</Text>
       {list.map((u) => (
-        <Item key={u.id} left={<Avatar name={u.full_name} />} title={u.full_name} note={u.role ? ROLES[u.role] : undefined}
+        <Item key={u.id} left={<Avatar name={u.full_name} photo={u.profile_photos?.photo} />} title={u.full_name} note={u.role ? ROLES[u.role] : undefined}
           onPress={() => { if (!give.isPending) give.mutate({ id: u.id, role: 'admin' }, { onSuccess: onClose }); }} />
       ))}
       {athletes.data && coaches.data && !list.length ? <Empty>Никого не нашли</Empty> : null}

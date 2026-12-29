@@ -90,6 +90,7 @@ function Routes() {
       </Stack.Protected>
       <Stack.Protected redirectTo={home} guard={role === 'admin'}>
         <Stack.Screen name="admin" />
+        <Stack.Screen name="person/[id]" />
       </Stack.Protected>
       <Stack.Protected redirectTo={home} guard={athlete || coach}>
         <Stack.Screen name="workout/[id]" />

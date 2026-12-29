@@ -40,7 +40,7 @@ export default function Registrations() {
               return (
                 <Card key={u.id} style={{ gap: 12 }}>
                   <Row>
-                    <Avatar name={u.full_name} size={46} />
+                    <Avatar name={u.full_name} size={46} photo={u.profile_photos?.photo} />
                     <Fill>
                       <Text v="strong">{u.full_name}</Text>
                       <Text v="note">{[info?.phone, info?.telegram, when(u.created_at)].filter(Boolean).join(' · ')}</Text>
@@ -58,7 +58,7 @@ export default function Registrations() {
             {rejected.length ? <Text v="heading" style={{ marginTop: 10 }}>Отклонённые</Text> : null}
             {rejected.map((u) => (
               <Card key={u.id} style={{ gap: 12 }}>
-                <Item left={<Avatar name={u.full_name} size={40} />} title={u.full_name} note={u.profile_private?.phone} right={<Tag tone="bad">Отказ</Tag>} />
+                <Item left={<Avatar name={u.full_name} size={40} photo={u.profile_photos?.photo} />} title={u.full_name} note={u.profile_private?.phone} right={<Tag tone="bad">Отказ</Tag>} />
                 <Text v="note">Передумали? Откройте доступ как</Text>
                 {grant(u.id, u.profile_private?.wants_role)}
               </Card>

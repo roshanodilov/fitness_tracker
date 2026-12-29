@@ -6,7 +6,7 @@
 //
 // GET         подключает бота к этой функции, достаточно открыть адрес в браузере;
 // POST        от Telegram: сообщения боту, подпись в заголовке;
-// POST {flush}     от базы: отправляет сообщения, которые ждут в очереди;
+// POST {flush}     от базы и панели администратора: отправляет сообщения из очереди и обновляет фото;
 // POST {initData}  от приложения: проверяет подпись Telegram и выдаёт одноразовый ключ входа.
 
 const env = (name: string) => Deno.env.get(name) ?? '';
@@ -125,6 +125,7 @@ async function onMessage(m: Message) {
       await saveContact(m.from, m.contact.phone_number);
       await say('Спасибо, контакт сохранён.', { remove_keyboard: true });
       await say('Откройте приложение, пароль не нужен. Если вы здесь впервые, администратор определит вашу роль: спортсмен или тренер.', OPEN);
+      await refreshPhotos().catch(console.error);
     } else if (await findUser(m.from.id)) {
       await say('С возвращением! Тренировки, питание и чат с тренером здесь:', OPEN);
     } else {
@@ -165,7 +166,34 @@ async function flush() {
     }
     await supabase('/rest/v1/rpc/bot_message_done', { message_id: m.id, failure });
   }
+  await refreshPhotos();
   return json({ ok: true });
+}
+
+// ---------- фото ----------
+
+/** Фото человека в виде data:-адреса. null: фото нет или оно скрыто настройками Telegram. */
+async function readPhoto(id: number): Promise<string | null> {
+  const { photos } = await telegram('getUserProfilePhotos', { user_id: id, limit: 1 });
+  const small = photos?.[0]?.[0];
+  if (!small) return null;
+  const { file_path } = await telegram('getFile', { file_id: small.file_id });
+  const res = await fetch(`https://api.telegram.org/file/bot${TOKEN}/${file_path}`).catch(() => null);
+  // Адрес с токеном в ошибку не пишем.
+  if (!res?.ok) throw new Error('Telegram: фото не загрузилось');
+  const bytes = new Uint8Array(await res.arrayBuffer());
+  return `data:image/jpeg;base64,${btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(''))}`;
+}
+
+async function refreshPhotos() {
+  const due: { user_id: string; telegram_id: number }[] = await supabase('/rest/v1/rpc/bot_photos_due', {});
+  await Promise.all(due.map(async (p) => {
+    try {
+      await supabase('/rest/v1/rpc/bot_photo_done', { person: p.user_id, new_photo: await readPhoto(p.telegram_id) });
+    } catch (e) {
+      console.error(e);
+    }
+  }));
 }
 
 // ---------- вход в приложение ----------

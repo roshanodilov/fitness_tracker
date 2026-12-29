@@ -24,6 +24,15 @@ export const paymentsQuery = (coach: string, athlete: string) =>
         .order('paid_at', { ascending: false }).order('created_at', { ascending: false }).throwOnError()).data,
   });
 
+/** Все платежи человека: спортсмена или тренера. */
+export const personPaymentsQuery = (side: 'coach' | 'athlete', id: string) =>
+  queryOptions({
+    queryKey: ['payments', side, id],
+    queryFn: async () =>
+      (await supabase.from('payments').select('*').eq(side === 'coach' ? 'coach_id' : 'athlete_id', id)
+        .order('paid_at', { ascending: false }).order('created_at', { ascending: false }).throwOnError()).data,
+  });
+
 export const saveTerms = async (v: { athlete_id: string; plan: Enums<'payment_plan'>; price: number }) => {
   // Обновление и вставка раздельно: upsert потребовал бы права менять и ключи.
   const { data } = await supabase.from('payment_terms').update({ plan: v.plan, price: v.price }).eq('athlete_id', v.athlete_id).select('plan').throwOnError();

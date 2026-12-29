@@ -28,7 +28,12 @@ export function PayCard({ money }: { money: Money }) {
 
 const ICONS = { cash: Banknote, card: CreditCard, transfer: Smartphone };
 
-export function PayHistory({ list, onDelete }: { list: Tables<'payments'>[]; onDelete?: (p: Tables<'payments'>) => void }) {
+export function PayHistory({ list, onDelete, who }: {
+  list: Tables<'payments'>[];
+  onDelete?: (p: Tables<'payments'>) => void;
+  /** Чьё имя показать у платежа, когда в списке разные люди. */
+  who?: (p: Tables<'payments'>) => string | undefined;
+}) {
   if (!list.length) return <Empty>Платежей пока нет</Empty>;
   return (
     <>
@@ -36,7 +41,7 @@ export function PayHistory({ list, onDelete }: { list: Tables<'payments'>[]; onD
       {list.map((p) => (
         <Item key={p.id} left={<Badge icon={ICONS[p.method]} />}
           title={p.period_from && p.period_until ? `${shortDate(p.period_from)} – ${shortDate(p.period_until)}` : plural(p.sessions ?? 0, 'занятие', 'занятия', 'занятий')}
-          note={`${num(p.amount)} сум · ${METHODS[p.method].toLowerCase()} · ${shortDate(p.paid_at)}`}
+          note={[who?.(p), `${num(p.amount)} сум`, METHODS[p.method].toLowerCase(), shortDate(p.paid_at)].filter(Boolean).join(' · ')}
           right={onDelete ? <IconButton icon={Trash2} tint={color.card} ink={color.mute} label="Удалить платёж" onPress={() => onDelete(p)} /> : null} />
       ))}
     </>

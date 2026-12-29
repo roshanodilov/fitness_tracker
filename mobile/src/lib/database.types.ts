@@ -1,4 +1,3 @@
-
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
 
 export type Database = {
@@ -360,6 +359,26 @@ isOneToOne: false
       columns: ["coach_id"]
 isOneToOne: false
       referencedRelation: "coach_profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"profile_photos": {
+                  Row: {
+                    "id": string,"photo": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id": string,"photo": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "id"?: string,"photo"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "profile_photos_id_fkey"
+      columns: ["id"]
+isOneToOne: true
+      referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
                   ]
